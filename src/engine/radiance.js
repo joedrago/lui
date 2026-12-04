@@ -4,6 +4,11 @@
 // with -DRAD_DEFAULT_HOME=<tree>/build/radiance_home, otherwise set
 // RADIANCE_HOME with `lui env NAME RADIANCE_HOME=...`.
 //
+// Args are always radiance's own flags (`--placement expert_tiered`, ...).
+// A 1.x binary gets them on its command line; a 2.x binary, which only
+// reads `--config FILE`, gets a YAML file lui writes from them at start
+// (see radianceYaml below).
+//
 // Unlike llama-server, radiance's log says little per request — what it
 // knows lives behind HTTP: /v1/models (served id + max_model_len) and
 // /stats (the JSON its own dashboard draws from). So readiness is a probe:
@@ -14,6 +19,11 @@
 
 /** @import { Engine, ViewBuilder } from "../types.js" */
 /** @import { Lui } from "../lui.js" */
+
+import fs from "node:fs"
+import os from "node:os"
+import path from "node:path"
+import { execFileSync } from "node:child_process"
 
 import { STYLE } from "../theme.js"
 import { stripAnsi } from "../ansi.js"
@@ -48,6 +58,89 @@ function modelLabel(m) {
     if (!m) return null
     if (m.startsWith("/") || m.startsWith("~") || m.startsWith(".")) return m.split("/").filter(Boolean).pop() || m
     return m
+}
+
+// radiance 2.0 took the command line away: it reads one YAML file
+// (`radiance --config FILE`) and refuses flags. lui keeps the flag form in
+// lui.toml either way, and for a 2.x binary writes the file itself: the
+// server block from lui's own binding, and every `--key value` pair as
+// `models.<lui model name>.key: value`, the same translation radiance
+// prints when it refuses a command line. A bare `--key` is `key: true`,
+// and `--server.key value` lands in the server block.
+/** @type {Map<string, boolean>} */
+const yamlModeCache = new Map()
+
+/** @param {string} binaryPath @returns {boolean} */
+function usesYamlConfig(binaryPath) {
+    const hit = yamlModeCache.get(binaryPath)
+    if (hit !== undefined) return hit
+    let out = ""
+    try {
+        out = execFileSync(binaryPath, ["--help"], { encoding: "utf8", stdio: ["ignore", "pipe", "pipe"], timeout: 10000 })
+    } catch (/** @type {any} */ err) {
+        out = `${err?.stdout ?? ""}${err?.stderr ?? ""}`
+    }
+    const yaml = /--config FILE/.test(out)
+    yamlModeCache.set(binaryPath, yaml)
+    return yaml
+}
+
+/** @param {string} v @returns {string} */
+function yamlScalar(v) {
+    return /^[A-Za-z0-9_.:/~+@-]+$/.test(v) ? v : JSON.stringify(v)
+}
+
+/** @param {string} key @returns {string} */
+function yamlKey(key) {
+    return /^[A-Za-z0-9_.-]+$/.test(key) ? key : JSON.stringify(key)
+}
+
+/**
+ * @param {string} modelName @param {string} host @param {number} port @param {string[]} userArgs
+ * @returns {{ yaml: string, errors: string[] }}
+ */
+export function radianceYaml(modelName, host, port, userArgs) {
+    /** @type {[string, string][]} */
+    const server = [
+        ["host", host],
+        ["port", String(port)]
+    ]
+    /** @type {[string, string][]} */
+    const model = []
+    const errors = []
+    for (let i = 0; i < userArgs.length; i++) {
+        const tok = userArgs[i]
+        if (!tok.startsWith("--")) {
+            errors.push(`'${tok}' is not a --flag: radiance's YAML has no positional arguments`)
+            continue
+        }
+        let key = tok.slice(2)
+        let value = "true"
+        const eq = key.indexOf("=")
+        if (eq >= 0) {
+            value = key.slice(eq + 1)
+            key = key.slice(0, eq)
+        } else if (i + 1 < userArgs.length && !userArgs[i + 1].startsWith("--")) {
+            value = userArgs[++i]
+        }
+        if (key === "config") {
+            errors.push("--config is lui's to write: give the settings as --key value flags instead")
+            continue
+        }
+        if (key.startsWith("server.")) server.push([key.slice("server.".length), value])
+        else model.push([key, value])
+    }
+    const lines = ["# written by lui; edit the model's args in lui.toml instead", "server:"]
+    for (const [k, v] of server) lines.push(`  ${yamlKey(k)}: ${yamlScalar(v)}`)
+    lines.push("models:", `  ${yamlKey(modelName)}:`)
+    for (const [k, v] of model) lines.push(`    ${yamlKey(k)}: ${yamlScalar(v)}`)
+    return { yaml: lines.join("\n") + "\n", errors }
+}
+
+/** @param {string} modelName @param {number} port @returns {string} */
+function yamlPathFor(modelName, port) {
+    const safe = modelName.replace(/[^A-Za-z0-9_.-]/g, "_")
+    return path.join(os.tmpdir(), `lui-radiance-${safe}-${port}.yaml`)
 }
 
 /** @type {Engine} */
@@ -111,6 +204,24 @@ export const engine = {
             errors.push("radiance needs --model <a .rad container, a checkpoint directory, or an HF repo id>")
         }
 
+        const binaryPath = resolveBinary(binaryName)
+        if (binaryPath && usesYamlConfig(binaryPath)) {
+            // The process gets only `--config FILE`; the binding and the
+            // user's flags follow for display, as what the file will hold.
+            const modelName = model.name || "model"
+            errors.push(...radianceYaml(modelName, host, port, userArgs).errors)
+            return {
+                segments: [
+                    { name: "binary", args: [binaryName] },
+                    { name: "config", args: ["--config", yamlPathFor(modelName, port)] },
+                    { name: "yaml:binding", style: STYLE.SEGMENT_BINDING, args: [`server.host=${host}`, `server.port=${port}`] },
+                    { name: "yaml:user", style: STYLE.SEGMENT_USER, args: userArgs }
+                ],
+                warnings: [],
+                errors
+            }
+        }
+
         return {
             segments: [
                 { name: "binary", args: [binaryName] },
@@ -127,7 +238,15 @@ export const engine = {
         const [binarySeg, ...rest] = desc.segments
         const binaryName = binarySeg.args[0]
         const binaryPath = resolveBinary(binaryName) ?? binaryName
-        const argv = rest.flatMap((s) => s.args)
+        let argv = rest.flatMap((s) => s.args)
+        const configSeg = rest.find((s) => s.name === "config")
+        if (configSeg) {
+            const userSeg = rest.find((s) => s.name === "yaml:user")
+            const host = lui.config.global.public ? "0.0.0.0" : "127.0.0.1"
+            const { yaml } = radianceYaml(model.name || "model", host, lui.config.global.engine_port, userSeg?.args ?? [])
+            fs.writeFileSync(configSeg.args[1], yaml)
+            argv = configSeg.args
+        }
         const env = { ...process.env, ...(model.env || {}) }
         lui.state.proc = spawnProcess({
             binary: binaryPath,
