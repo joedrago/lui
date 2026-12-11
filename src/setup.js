@@ -135,14 +135,14 @@ function printInformation(_lui, enabledHarnesses) {
         w("\n")
     }
 
-    if (enabledHarnesses.has("tin")) {
-        w("  " + styled("tin", STYLE.HARNESS_NAME) + "\n")
-        w(row("install", cmd("git clone https://github.com/joedrago/tin"), W))
-        w(row("put on PATH", dim('ln -s "$PWD/tin/bin/tin.js" ~/bin/tin'), W))
-        w(row("set up ~/tinbin", cmd("tin --setup"), W))
-        w(row("docs", url("https://github.com/joedrago/tin"), W))
-        w(row("web search", dim(`ln -s ${luiWrapper("lui-web-search")} ~/tinbin/`), W))
-        w(row("enable sandbox", dim("alias tin='lui sandbox tin'"), W))
+    if (enabledHarnesses.has("tau")) {
+        w("  " + styled("tau", STYLE.HARNESS_NAME) + "\n")
+        w(row("install", cmd("git clone https://github.com/joedrago/tau"), W))
+        w(row("put on PATH", dim('ln -s "$PWD/tau/bin/tau.js" ~/bin/tau'), W))
+        w(row("set up ~/taubin", cmd("tau --setup"), W))
+        w(row("docs", url("https://github.com/joedrago/tau"), W))
+        w(row("web search", dim(`ln -s ${luiWrapper("lui-web-search")} ~/taubin/`), W))
+        w(row("enable sandbox", dim("alias tau='lui sandbox tau'"), W))
         w("\n")
     }
 

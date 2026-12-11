@@ -1,17 +1,17 @@
-// tin harness: writes the `model` block of ~/.tin/config.json.
+// tau harness: writes the `model` block of ~/.tau/config.json.
 //
-// tin's whole model config is four values lui already has — the name the
+// tau's whole model config is four values lui already has — the name the
 // endpoint expects, the endpoint, the context size and the output cap — so
 // that is all this writes. Each key is set on its own rather than replacing
 // the `model` object, so an `extraBody` or `apiKey` added by hand survives,
-// and everything else in the file (tin's write roots, network host lists and
-// so on) is tin's policy and is never touched.
+// and everything else in the file (tau's write roots, network host lists and
+// so on) is tau's policy and is never touched.
 //
-// No apiKey is written: llama-server needs none and tin's is optional.
+// No apiKey is written: llama-server needs none and tau's is optional.
 //
-// tin has no skills directory, so lui's web-search skill is not dropped
-// anywhere. The equivalent for tin is wrappers/lui-web-search, which the
-// person links into ~/tinbin themselves; lui never writes into what tin's
+// tau has no skills directory, so lui's web-search skill is not dropped
+// anywhere. The equivalent for tau is wrappers/lui-web-search, which the
+// person links into ~/taubin themselves; lui never writes into what tau's
 // model is allowed to execute.
 
 /** @import { Harness } from "../types.js" */
@@ -22,9 +22,9 @@ const FORMAT = { tabSize: 2, insertSpaces: true, eol: "\n" }
 
 /** @type {Harness} */
 export const harness = {
-    name: "tin",
-    // tin finds its directory with os.homedir() on every platform.
-    configDir: "~/.tin",
+    name: "tau",
+    // tau finds its directory with os.homedir() on every platform.
+    configDir: "~/.tau",
     configCandidates: ["config.json"],
     schema: [{ path: "enabled", default: false }],
 
@@ -48,12 +48,12 @@ export const harness = {
 
     async sshPreflight(remote) {
         try {
-            if (await remote.which("tin")) return { ok: true }
-            return { ok: false, error: `tin not found on ${remote.spec}. Install it there first.` }
+            if (await remote.which("tau")) return { ok: true }
+            return { ok: false, error: `tau not found on ${remote.spec}. Install it there first.` }
         } catch (e) {
             return {
                 ok: false,
-                error: `tin preflight on ${remote.spec} failed: ${/** @type {Error} */ (e).message}`
+                error: `tau preflight on ${remote.spec} failed: ${/** @type {Error} */ (e).message}`
             }
         }
     }

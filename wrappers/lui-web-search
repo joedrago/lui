@@ -1,16 +1,16 @@
 #!/bin/sh
 #
-# tin: search the web through lui; one argument, the query; prints JSON {"results": [{title, url, snippet}], "warnings": [...]} and may wait up to two minutes for the user
+# tau: search the web through lui; one argument, the query; prints JSON {"results": [{title, url, snippet}], "warnings": [...]} and may wait up to two minutes for the user
 #
-# lui web search, as a command for tin (https://github.com/joedrago/tin).
+# lui web search, as a command for tau (https://github.com/joedrago/tau).
 #
-# tin's model runs only what is linked into ~/tinbin, so to give it web
+# tau's model runs only what is linked into ~/taubin, so to give it web
 # search, link this in:
 #
-#     ln -s /path/to/lui/wrappers/lui-web-search ~/tinbin/
+#     ln -s /path/to/lui/wrappers/lui-web-search ~/taubin/
 #
 # It takes one argument — the search query — and asks the local lui
-# endpoint for it. The line at the top is what tin shows the model.
+# endpoint for it. The line at the top is what tau shows the model.
 #
 # The endpoint opens a Google tab in your real browser and blocks (up to
 # 120s) until you click the lui-grab bookmarklet on it. The output is JSON:
@@ -21,7 +21,7 @@
 # bookmarklet had something to say that only the user can act on.
 #
 # The endpoint is 127.0.0.1 on lui's web port: LUI_WEB_PORT if it is set in
-# the environment tin was started from, otherwise 8081, lui's default. The
+# the environment tau was started from, otherwise 8081, lui's default. The
 # only thing the model controls is the query, and it is passed as
 # --data-urlencode data, so it can never become a URL, a flag, or a file.
 
@@ -30,7 +30,7 @@ set -eu
 # --- the real curl ---------------------------------------------------------------
 #
 # Named outright rather than looked up, so the wrapper does not depend on the
-# PATH it inherits — tin passes yours through, but a user who has put ~/tinbin
+# PATH it inherits — tau passes yours through, but a user who has put ~/taubin
 # on their own PATH should not find a different curl here.
 
 CURL=""

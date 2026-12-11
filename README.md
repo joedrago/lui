@@ -13,7 +13,7 @@ Useful links:
 
 - [opencode](https://opencode.ai) — agent harness
 - [pi](https://pi.dev) — agent harness
-- [tin](https://github.com/joedrago/tin) — agent harness
+- [tau](https://github.com/joedrago/tau) — agent harness
 - [zerostack](https://github.com/gi-dellav/zerostack) — agent harness
 - [llama.cpp](https://github.com/ggml-org/llama.cpp) — engine
 
@@ -58,7 +58,7 @@ lui set max_output_tokens 32768
 lui set debug_log /tmp/llama.log
 lui set harness.opencode.enabled true
 lui set harness.pi.enabled true
-lui set harness.tin.enabled true
+lui set harness.tau.enabled true
 lui set harness.zerostack.enabled true
 lui set engine.llama-server.binary /usr/local/bin/llama-server
 lui set sandbox.allow_gpu true
@@ -66,7 +66,7 @@ lui set sandbox.allow ./project
 lui unset sandbox.profile
 ```
 
-`max_output_tokens` (default 8192) is the per-response generation cap lui writes into each harness's model entry — opencode's `limit.output`, pi's and tin's `maxTokens`. It's **host-side**: set it on the machine actually running the model, and it rides `/config` out to every attached lui. Setting it on a client running the `remote` engine has no effect; that hop honors whatever upstream announced.
+`max_output_tokens` (default 8192) is the per-response generation cap lui writes into each harness's model entry — opencode's `limit.output`, pi's and tau's `maxTokens`. It's **host-side**: set it on the machine actually running the model, and it rides `/config` out to every attached lui. Setting it on a client running the `remote` engine has no effect; that hop honors whatever upstream announced.
 
 Paths are dot-separated. A path that doesn't name a top-level table (`global`, `model`, `harness`, `engine`, `sandbox`) is automatically rooted under `global.`, so `engine_port` and `global.engine_port` mean the same thing.
 
@@ -136,7 +136,7 @@ ssh -R 23847:localhost:8080 -R 23848:localhost:8081 user@workstation
 
 If you only want the local websearch HTTP endpoint (the thing the harness SKILL.md calls) without spawning a model, run `lui websearch`. lui starts its web server and the TUI shows the status panel; no engine is launched. Useful when an upstream lui is providing the model but you want the search side to stay local to this machine.
 
-tin has no skills and no shell, so it reaches the same endpoint through a command instead: link [`wrappers/lui-web-search`](wrappers/lui-web-search) into `~/tinbin`. It takes the query as its argument, describes itself to the model in its `# tin:` line, and uses `LUI_WEB_PORT` when it is set (8081 otherwise). lui never links it for you — what tin's model may run is decided only by what you put in `~/tinbin`.
+tau has no skills and no shell, so it reaches the same endpoint through a command instead: link [`wrappers/lui-web-search`](wrappers/lui-web-search) into `~/taubin`. It takes the query as its argument, describes itself to the model in its `# tau:` line, and uses `LUI_WEB_PORT` when it is set (8081 otherwise). lui never links it for you — what tau's model may run is decided only by what you put in `~/taubin`.
 
 ## Sandboxing the harness
 

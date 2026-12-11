@@ -54,12 +54,12 @@ import { resolveMaxOutputTokens } from "./engine.js"
 import { DEFAULT_MAX_OUTPUT_TOKENS } from "./wire.js"
 import { harness as opencode } from "./harness/opencode.js"
 import { harness as pi } from "./harness/pi.js"
-import { harness as tin } from "./harness/tin.js"
+import { harness as tau } from "./harness/tau.js"
 import { harness as zerostack } from "./harness/zerostack.js"
 import { expandTilde } from "./util.js"
 
 /** @type {Harness[]} */
-export const harnesses = [opencode, pi, tin, zerostack]
+export const harnesses = [opencode, pi, tau, zerostack]
 
 // Schema keys the framework reads generically from every harness. A
 // harness that omits one of these is a bug — fail loudly at import
