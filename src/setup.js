@@ -12,6 +12,7 @@
 import fs from "node:fs"
 import path from "node:path"
 import process from "node:process"
+import { fileURLToPath } from "node:url"
 
 import { styled } from "./ansi.js"
 import { STYLE } from "./theme.js"
@@ -134,6 +135,17 @@ function printInformation(_lui, enabledHarnesses) {
         w("\n")
     }
 
+    if (enabledHarnesses.has("tin")) {
+        w("  " + styled("tin", STYLE.HARNESS_NAME) + "\n")
+        w(row("install", cmd("git clone https://github.com/joedrago/tin"), W))
+        w(row("put on PATH", dim('ln -s "$PWD/tin/bin/tin.js" ~/bin/tin'), W))
+        w(row("set up ~/tinbin", cmd("tin --setup"), W))
+        w(row("docs", url("https://github.com/joedrago/tin"), W))
+        w(row("web search", dim(`ln -s ${luiWrapper("lui-web-search")} ~/tinbin/`), W))
+        w(row("enable sandbox", dim("alias tin='lui sandbox tin'"), W))
+        w("\n")
+    }
+
     if (enabledHarnesses.has("zerostack")) {
         w("  " + styled("zerostack", STYLE.HARNESS_NAME) + "\n")
         w(row("install", cmd("cargo install zerostack"), W))
@@ -197,6 +209,14 @@ function row(label, bodyStyled, width) {
 function cmd(s) {
     return styled(s, STYLE.CONFIG_KEY)
 }
+
+// Where one of lui's own wrapper scripts lives, for printing a link
+// command; resolved from this file so it is right wherever lui is installed.
+/** @param {string} name @returns {string} */
+function luiWrapper(name) {
+    return path.join(path.dirname(path.dirname(fileURLToPath(import.meta.url))), "wrappers", name)
+}
+
 /** @param {string} s @returns {string} */
 function url(s) {
     return styled(s, STYLE.URL)

@@ -1,0 +1,72 @@
+#!/bin/sh
+#
+# tin: search the web through lui; one argument, the query; prints JSON {"results": [{title, url, snippet}], "warnings": [...]} and may wait up to two minutes for the user
+#
+# lui web search, as a command for tin (https://github.com/joedrago/tin).
+#
+# tin's model runs only what is linked into ~/tinbin, so to give it web
+# search, link this in:
+#
+#     ln -s /path/to/lui/wrappers/lui-web-search ~/tinbin/
+#
+# It takes one argument — the search query — and asks the local lui
+# endpoint for it. The line at the top is what tin shows the model.
+#
+# The endpoint opens a Google tab in your real browser and blocks (up to
+# 120s) until you click the lui-grab bookmarklet on it. The output is JSON:
+#
+#     {"results": [{"title", "url", "snippet"}, ...], "warnings": [...]}
+#
+# An HTTP 504 means nobody clicked in time. If warnings is non-empty, the
+# bookmarklet had something to say that only the user can act on.
+#
+# The endpoint is 127.0.0.1 on lui's web port: LUI_WEB_PORT if it is set in
+# the environment tin was started from, otherwise 8081, lui's default. The
+# only thing the model controls is the query, and it is passed as
+# --data-urlencode data, so it can never become a URL, a flag, or a file.
+
+set -eu
+
+# --- the real curl ---------------------------------------------------------------
+#
+# Named outright rather than looked up, so the wrapper does not depend on the
+# PATH it inherits — tin passes yours through, but a user who has put ~/tinbin
+# on their own PATH should not find a different curl here.
+
+CURL=""
+for candidate in "${LUI_CURL-}" /usr/bin/curl /usr/local/bin/curl /opt/homebrew/bin/curl /bin/curl; do
+	if [ -n "$candidate" ] && [ -x "$candidate" ]; then
+		CURL=$candidate
+		break
+	fi
+done
+
+die() {
+	printf 'lui-web-search: %s\n' "$*" >&2
+	exit 1
+}
+
+[ -n "$CURL" ] || die "no curl binary found. Set LUI_CURL, or edit the candidate list in this script."
+
+# --- the query and the port ------------------------------------------------------
+
+# One argument is the query. A model that splits it into words gets them joined
+# back with spaces, rather than an error or a query that quietly lost its tail.
+[ $# -ge 1 ] || die "usage: lui-web-search <query>"
+QUERY="$*"
+[ -n "$QUERY" ] || die "the query is empty."
+
+PORT=${LUI_WEB_PORT:-8081}
+case $PORT in
+'' | *[!0-9]*) die "LUI_WEB_PORT must be a port number, not '$PORT'." ;;
+esac
+
+# --- run it ----------------------------------------------------------------------
+
+# -G moves the encoded data into the query string; --data-urlencode keeps the
+# query as pure data. -sS is quiet on success but says what went wrong on
+# failure (e.g. lui is not running). --max-time is belt and braces: the
+# endpoint itself gives up at 120s and answers 504.
+exec "$CURL" -sS -G --max-time 130 \
+	"http://127.0.0.1:$PORT/bsearch" \
+	--data-urlencode "q=$QUERY"
