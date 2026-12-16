@@ -136,7 +136,7 @@ ssh -R 23847:localhost:8080 -R 23848:localhost:8081 user@workstation
 
 If you only want the local websearch HTTP endpoint (the thing the harness SKILL.md calls) without spawning a model, run `lui websearch`. lui starts its web server and the TUI shows the status panel; no engine is launched. Useful when an upstream lui is providing the model but you want the search side to stay local to this machine.
 
-tau has no skills and no shell, so it reaches the same endpoint through a command instead: link [`wrappers/lui-web-search`](wrappers/lui-web-search) into `~/taubin`. It takes the query as its argument, describes itself to the model in its `# tau:` line, and uses `LUI_WEB_PORT` when it is set (8081 otherwise). lui never links it for you — what tau's model may run is decided only by what you put in `~/taubin`.
+tau doesn't use this endpoint: it has web search built in (`/search enable` in tau), with its own bookmarklet and port.
 
 ## Sandboxing the harness
 

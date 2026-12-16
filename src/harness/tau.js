@@ -10,9 +10,8 @@
 // No apiKey is written: llama-server needs none and tau's is optional.
 //
 // tau has no skills directory, so lui's web-search skill is not dropped
-// anywhere. The equivalent for tau is wrappers/lui-web-search, which the
-// person links into ~/taubin themselves; lui never writes into what tau's
-// model is allowed to execute.
+// anywhere. tau has web search built in (`/search enable`), with its own
+// bookmarklet and port, so it doesn't use lui's web server at all.
 
 /** @import { Harness } from "../types.js" */
 

@@ -12,7 +12,6 @@
 import fs from "node:fs"
 import path from "node:path"
 import process from "node:process"
-import { fileURLToPath } from "node:url"
 
 import { styled } from "./ansi.js"
 import { STYLE } from "./theme.js"
@@ -141,7 +140,7 @@ function printInformation(_lui, enabledHarnesses) {
         w(row("put on PATH", dim('ln -s "$PWD/tau/bin/tau.js" ~/bin/tau'), W))
         w(row("set up ~/taubin", cmd("tau --setup"), W))
         w(row("docs", url("https://github.com/joedrago/tau"), W))
-        w(row("web search", dim(`ln -s ${luiWrapper("lui-web-search")} ~/taubin/`), W))
+        w(row("web search", cmd("/search enable"), W))
         w(row("enable sandbox", dim("alias tau='lui sandbox tau'"), W))
         w("\n")
     }
@@ -208,13 +207,6 @@ function row(label, bodyStyled, width) {
 /** @param {string} s @returns {string} */
 function cmd(s) {
     return styled(s, STYLE.CONFIG_KEY)
-}
-
-// Where one of lui's own wrapper scripts lives, for printing a link
-// command; resolved from this file so it is right wherever lui is installed.
-/** @param {string} name @returns {string} */
-function luiWrapper(name) {
-    return path.join(path.dirname(path.dirname(fileURLToPath(import.meta.url))), "wrappers", name)
 }
 
 /** @param {string} s @returns {string} */
